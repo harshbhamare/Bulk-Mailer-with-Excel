@@ -1,0 +1,2 @@
+const SENDER_EMAIL = "hustlerxeroindia@gmail.com";
+const APP_PASSWORD = "pptsyavqoowzjkve";

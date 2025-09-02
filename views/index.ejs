@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Email Sender</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div
+        class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full transform transition-all duration-300 hover:scale-105">
+        <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">Bulk Email Sender</h1>
+        <p class="text-gray-600 text-center mb-8">
+            Upload your Excel file (.xlsx) with 'name', 'email', and 'college' columns, then select a template to send
+            emails.
+        </p>
+
+        <!-- File Upload Area -->
+        <div class="mb-6">
+            <label for="excel_file" class="block text-sm font-medium text-gray-700 mb-2">Select Excel File:</label>
+            <input type="file" id="excel_file" accept=".xlsx" class="block w-full text-sm text-gray-500
+                file:mr-4 file:py-2 file:px-4
+                file:rounded-full file:border-0
+                file:text-sm file:font-semibold
+                file:bg-blue-50 file:text-blue-700
+                hover:file:bg-blue-100 cursor-pointer transition-colors duration-200" />
+        </div>
+
+        <!-- Template Selection Dropdown -->
+        <div class="mb-8">
+            <label for="template_select" class="block text-sm font-medium text-gray-700 mb-2">Select Email
+                Template:</label>
+            <select id="template_select"
+                class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200 cursor-pointer">
+                <option value="" disabled selected>Please select a template...</option>
+            </select>
+        </div>
+
+        <!-- Action Button -->
+        <button id="send_button" disabled class="w-full bg-blue-500 text-white font-semibold py-3 px-6 rounded-full shadow-lg
+            hover:bg-blue-600 transition-colors duration-200 transform hover:scale-105
+            disabled:opacity-50 disabled:cursor-not-allowed">
+            Send Emails
+        </button>
+
+        <!-- Status Area -->
+        <div id="status" class="mt-8 text-center text-sm font-medium text-gray-700">
+            Please select an Excel file.
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 rounded-full h-2.5 mt-4 overflow-hidden">
+            <div id="progress_bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-300"
+                style="width: 0%;"></div>
+        </div>
+    </div>
+
+    <!-- XLSX library CDN for reading Excel files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        // This file contains a collection of reusable email templates.
+        // Each template now includes both a subject and an HTML body.
+        const templates = {
+            solidworks_ansys_course: {
+                subject: "Boost Your Design Skills with SolidWorks + Ansys, [name]!",
+                body: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+            <h2 style="color: #1a202c; font-size: 1.5rem; font-weight: bold;">
+                Don't Miss This Opportunity, [name]!
+            </h2>
+            <p style="color: #4a5568; margin-top: 0.5rem;">
+                Enroll in our <strong>SolidWorks + Ansys CAD/CAM Course</strong> and take your design and simulation skills to the next level.
+            </p>
+            <p style="margin-top: 1rem; color: #4a5568;">
+                <strong>Course Highlights:</strong><br/>
+                - Duration: 2 Months (Weekend Batch)<br/>
+                - Expert Mentorship from Industry Professionals<br/>
+                - Live + Recorded Sessions for Flexible Learning<br/>
+                - Certification Upon Completion
+            </p>
+            <p style="margin-top: 1rem; color: #4a5568;">
+                Limited seats available! Secure your spot now and level up your career.
+            </p>
+            <a href="https://hustlerxero.in/#courses" 
+               style="display: inline-block; padding: 0.75rem 1.5rem; background-color: #10b981; color: white; text-decoration: none; border-radius: 9999px; margin-top: 1.5rem;">
+               Enroll Now
+            </a>
+        </div>
+    `
+            }
+            ,
+            special_offer: {
+                subject: "A Special Offer Just for You, [name]!",
+                body: `
+                    <div>
+                        <h2 style="color: #1a202c; font-size: 1.5rem; font-weight: bold;">Special Offer for [name]!</h2>
+                        <p style="color: #4a5568;">You've been selected to receive an exclusive discount on our premium services. Don't miss out!</p>
+                        <p style="margin-top: 1rem; color: #4a5568;">Use the code **SAVE20** at checkout to get 20% off your entire order. This offer is only valid for a limited time.</p>
+                        <a href="#" style="display: inline-block; padding: 0.75rem 1.5rem; background-color: #ef4444; color: white; text-decoration: none; border-radius: 9999px; margin-top: 1.5rem;">Shop Now</a>
+                    </div>
+                `
+            },
+            event_invitation: {
+                subject: "You're Invited to Our Annual Event, [name]!",
+                body: `
+                    <div>
+                        <h2 style="color: #1a202c; font-size: 1.5rem; font-weight: bold;">You're Invited, [name]!</h2>
+                        <p style="color: #4a5568;">Join us for our annual networking event. It's a great chance to connect with peers and industry leaders.</p>
+                        <p style="margin-top: 1rem; color: #4a5568;">**Date:** October 26, 2025<br/>**Time:** 6:00 PM<br/>**Location:** Conference Hall, Downtown</p>
+                        <a href="#" style="display: inline-block; padding: 0.75rem 1.5rem; background-color: #10b981; color: white; text-decoration: none; border-radius: 9999px; margin-top: 1.5rem;">RSVP Here</a>
+                    </div>
+                `
+            },
+            feedback_request: {
+                subject: "Your Feedback is Important, [name]!",
+                body: `
+                    <div>
+                        <h2 style="color: #1a202c; font-size: 1.5rem; font-weight: bold;">Hello, [name],</h2>
+                        <p style="color: #4a5568;">Thank you for your recent interaction with our service. We'd love to hear about your experience so we can continue to improve.</p>
+                        <p style="margin-top: 1rem; color: #4a568;">Please take a moment to share your thoughts by clicking the link below.</p>
+                        <a href="#" style="display: inline-block; padding: 0.75rem 1.5rem; background-color: #f59e0b; color: white; text-decoration: none; border-radius: 9999px; margin-top: 1.5rem;">Give Feedback</a>
+                    </div>
+                `
+            }
+        };
+
+        // Wait for the DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const fileInput = document.getElementById('excel_file');
+            const templateSelect = document.getElementById('template_select');
+            const sendButton = document.getElementById('send_button');
+            const statusDiv = document.getElementById('status');
+            const progressBar = document.getElementById('progress_bar');
+
+            let parsedData = [];
+
+            // Populate the template dropdown
+            function populateTemplates() {
+                for (const key in templates) {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = key.replace(/_/g, ' '); // Make the option text more readable
+                    templateSelect.appendChild(option);
+                }
+            }
+            populateTemplates();
+
+            // Check if both file and template are selected to enable the button
+            function checkReadyState() {
+                const isFileLoaded = parsedData.length > 0;
+                const isTemplateSelected = templateSelect.value !== "";
+                sendButton.disabled = !(isFileLoaded && isTemplateSelected);
+
+                if (!isFileLoaded) {
+                    statusDiv.textContent = "Please select an Excel file.";
+                } else if (!isTemplateSelected) {
+                    statusDiv.textContent = "Please select a template from the dropdown.";
+                } else {
+                    statusDiv.textContent = `File loaded. Ready to send ${parsedData.length} emails.`;
+                }
+            }
+
+            // Event listeners
+            fileInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    readExcelFile(file);
+                }
+            });
+
+            templateSelect.addEventListener('change', checkReadyState);
+
+            sendButton.addEventListener('click', () => {
+                if (parsedData.length > 0 && templateSelect.value !== "") {
+                    sendEmails(parsedData);
+                }
+            });
+
+            /**
+             * Reads and parses the uploaded Excel file.
+             * @param {File} file The uploaded file object.
+             */
+            function readExcelFile(file) {
+                const reader = new FileReader();
+                statusDiv.textContent = "Reading file...";
+                sendButton.disabled = true;
+
+                reader.onload = (e) => {
+                    try {
+                        const data = e.target.result;
+                        const workbook = XLSX.read(data, { type: 'binary' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+
+                        // Convert the worksheet to a JSON array
+                        parsedData = XLSX.utils.sheet_to_json(worksheet);
+
+                        if (parsedData.length > 0) {
+                            checkReadyState();
+                            console.log("Parsed Data:", parsedData);
+                        } else {
+                            statusDiv.textContent = "File is empty or could not be parsed. Please check the content.";
+                            sendButton.disabled = true;
+                        }
+                    } catch (error) {
+                        statusDiv.textContent = `Error reading file: ${error.message}`;
+                        sendButton.disabled = true;
+                        console.error("Error reading file:", error);
+                    }
+                };
+                reader.onerror = (error) => {
+                    statusDiv.textContent = "Error reading file. Please try again.";
+                    sendButton.disabled = true;
+                    console.error("FileReader Error:", error);
+                };
+                reader.readAsBinaryString(file);
+            }
+
+            /**
+             * Simulates sending emails by iterating through the parsed data.
+             * @param {Array<Object>} recipients An array of recipient objects from the Excel sheet.
+             */
+            async function sendEmails(recipients) {
+                sendButton.disabled = true;
+                fileInput.disabled = true;
+                templateSelect.disabled = true;
+                let sentCount = 0;
+
+                // Get the selected template content
+                const selectedTemplateKey = templateSelect.value;
+                const template = templates[selectedTemplateKey];
+
+                for (const recipient of recipients) {
+                    const { name, email, college } = recipient;
+
+                    // Ensure required fields exist
+                    if (!name || !email || !college) {
+                        console.warn("Skipping recipient due to missing data:", recipient);
+                        continue;
+                    }
+
+                    // Replace the [name] placeholder with the recipient's name in both subject and body
+                    const finalSubject = template.subject.replace('[name]', name);
+                    const finalBody = template.body.replace('[name]', name);
+
+                    statusDiv.innerHTML = `Sending email to <strong>${name}</strong> with subject: "${finalSubject}"`;
+                    progressBar.style.width = `${(sentCount / recipients.length) * 100}%`;
+
+                    // -----------------------------------------------------------
+                    // IMPORTANT: This is a simulated backend call.
+                    // You must create a real backend server to handle this securely.
+                    // -----------------------------------------------------------
+                    try {
+                        const response = await fetch('http://localhost:3000/api/send-email', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                to: email,
+                                subject: finalSubject,
+                                html: finalBody
+                            }),
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! Status: ${response.status}`);
+                        }
+                        console.log(`Email to ${email} sent successfully (simulated).`);
+                    } catch (error) {
+                        console.error(`Failed to send email to ${email}:`, error);
+                        // Optional: Update status to show failure for this user
+                    }
+                    // -----------------------------------------------------------
+
+                    sentCount++;
+                }
+
+                progressBar.style.width = '100%';
+                statusDiv.innerHTML = `✅ All ${sentCount} emails have been sent! (Simulated)`;
+                sendButton.disabled = false;
+                fileInput.disabled = false;
+                templateSelect.disabled = false;
+            }
+        });
+    </script>
+
+</body>
+
+</html>
